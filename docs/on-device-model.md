@@ -86,8 +86,8 @@ On a Snapdragon 8 Elite (GPU), over 40 history questions:
 | Model file | Tokens per second | First word | Full answer |
 |---|---|---|---|
 | Stock Gemma 4 E2B | 43 | 1.3 s | 3.2 s |
-| Kuya J v3 (the download) | 21 | 2.3 s | 5.2 s |
-| Kuya J v3, re-exported with GPU operations | 28 | 1.5 s | 3.8 s |
+| Kuya J v3, first export | 21 | 2.3 s | 5.2 s |
+| **Kuya J v3 (the download)**, re-exported with GPU operations | 28 | 1.5 s | 3.8 s |
 
 [Why v3 is slower than stock, and what the re-export changes](model-v3.md#speed-on-the-phone). The engine logs
 each generation's first-token time and rate under `KuyaJ.Llm`; the rate counts streamed chunks, which is about one

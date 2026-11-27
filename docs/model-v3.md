@@ -87,7 +87,7 @@ there, and once a misread month (Hunyo for Hulyo).
 
 ## Speed on the phone
 
-v3 as shipped runs at about half the speed of Google's own Gemma 4 E2B file on the same phone: **21 against 43
+v3 as first shipped ran at about half the speed of Google's own Gemma 4 E2B file on the same phone: **21 against 43
 tokens per second**. The fine-tune isn't the cause; the two files are built differently. Comparing them section by
 section (`litert-lm-peek`, and reading the TFLite graphs):
 
@@ -113,8 +113,11 @@ The re-export needs LiteRT-LM 0.20.0 on the phone; on 0.18.1 its GPU code fails 
 most likely Google's 2-bit weights and 8-bit memory, which come from a checkpoint the public exporter refuses, so
 it can't be closed with public tools. That last part is inferred, not tested.
 
-**The re-export is not the app's download yet.** To ship it: upload the file, then update the URL, size and SHA-256
-in `ModelCatalog.KUYAJ_V3`. Export command, on a CPU machine with 64 GB of memory (about 7 minutes after the merge):
+**The re-export is the app's download since 28 November 2026**: the same file name on Hugging Face, with
+`ModelCatalog.KUYAJ_V3` pinned to its commit and checksum. The first export stays reachable at its own commit
+(`5bdb83c`). A phone that already has the first export keeps using it, since it still works on 0.20.0; delete the
+model in Settings and download again to get the faster file. The export command, on a CPU machine with 64 GB of
+memory (about 7 minutes after the merge):
 
 ```bash
 python -m litert_torch.generative.export_hf --model=merged --output_dir=out \

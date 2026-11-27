@@ -40,9 +40,11 @@ object ModelCatalog {
         id = "kuyaj-v3",
         label = "Kuya J v3 (Gemma 4 E2B)",
         fileName = "kuyaj-v3.litertlm",
-        url = "https://huggingface.co/sapinsapin/kuya-j-gemma4-e2b/resolve/5bdb83c76778846d013704b17f95cef3fe72f25e/kuyaj-v3.litertlm",
-        sha256 = "89242b1f95a1fea28450800e5d2c5b3b07bd78a6b6f573c6cb4227511cfaeb71",
-        sizeBytes = 3_012_955_472,
+        // The 28 November 2026 export: GPU-fused operations and 128/1,024-token prefill. Needs LiteRT-LM 0.20.0+;
+        // on older runtimes the GPU can't compile it and it falls back to CPU (docs/model-v3.md#speed-on-the-phone).
+        url = "https://huggingface.co/sapinsapin/kuya-j-gemma4-e2b/resolve/9c87617f4bec7cda8f4f8f8fee59a4eadb011284/kuyaj-v3.litertlm",
+        sha256 = "e85c80981c73534e693d1e919e1996b91b002a5aac96d8d65192412d83f0db3f",
+        sizeBytes = 3_016_609_104,
         backends = listOf("GPU", "CPU"),
         toolSearch = true,
     )

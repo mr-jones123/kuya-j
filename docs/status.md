@@ -25,7 +25,7 @@ A held-back set of 30 turns that no fix was tuned on scores **27 / 30**. It was 
 
 ### Speed and history accuracy (40 history questions)
 
-| | Stock Gemma 4 E2B | v3 as shipped | v3 re-exported |
+| | Stock Gemma 4 E2B | v3, first export | v3 re-exported (the download) |
 |---|---|---|---|
 | Tokens per second | 43.4 | 21.1 | 28.1 |
 | First word (median) | 1.3 s | 2.3 s | 1.5 s |
@@ -33,8 +33,8 @@ A held-back set of 30 turns that no fix was tuned on scores **27 / 30**. It was 
 | Correct, in the model's own words | 18 of 40 | 20 of 40 | 21 of 40 |
 
 From memory alone, with no records, both models get 11 of 40: history has to come from records. "v3 re-exported"
-is the same weights exported with GPU operations switched on ([details](model-v3.md#speed-on-the-phone)); **it is
-not what the app downloads yet.**
+is the same weights exported with GPU operations switched on ([details](model-v3.md#speed-on-the-phone)); it has
+been the app's download since 28 November 2026.
 
 ## What was fixed
 
@@ -70,8 +70,8 @@ not what the app downloads yet.**
 
 - **Free chat can be confidently wrong.** Asked how to say thank you in Ilocano, it invented a phrase (the word is
   "agyamanak"). Nothing checks chat replies beyond blocking money and links.
-- **It is slower than stock Gemma**: 21 tokens per second as shipped, 28 with the re-export, against 43. The rest of
-  the gap is in how Google builds its file and can't be reproduced with public tools.
+- **It is slower than stock Gemma**: 28 tokens per second against 43 (21 before the re-export). The rest of the gap
+  is in how Google builds its file and can't be reproduced with public tools.
 - **Follow-ups cost time.** A turn can need two or three generations; the median follow-up is 3.8 s.
 - **Record gaps.** Nothing on SSS contributions, loans or benefits; nothing on a historical figure beyond what a
   marker says. The registry has errors of its own (it lists Mabini as born in 1854).
@@ -87,9 +87,8 @@ not what the app downloads yet.**
 
 ## Not shipped yet
 
-- **The re-exported v3.** The app still downloads the original file. Shipping means uploading the new one to
-  Hugging Face and updating the link and checksum in `ModelCatalog`. The app is already on LiteRT-LM 0.20.0, which
-  the re-export needs.
+- **The faster file for phones that already have the first one.** The app downloads the re-export now, but a phone
+  holding the first export keeps it until the model is deleted and downloaded again; nothing prompts for that.
 - **The two changed records** (President, Vice President) are in the app's built-in copy only; phones that sync
   need a new signed bundle published.
 - **A native-speaker review** of the regional-language answers.
