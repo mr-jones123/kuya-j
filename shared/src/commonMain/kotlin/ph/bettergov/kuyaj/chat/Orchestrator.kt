@@ -8,6 +8,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import ph.bettergov.kuyaj.kb.KbRecord
 import ph.bettergov.kuyaj.kb.KnowledgeStore
 import ph.bettergov.kuyaj.kb.SearchIndex
+import ph.bettergov.kuyaj.kb.Values
 import ph.bettergov.kuyaj.llm.LlmEngine
 import ph.bettergov.kuyaj.safety.Safety
 
@@ -21,6 +22,8 @@ data class Reply(
     val photoReading: String? = null,
     /** Record titles offered when nothing answered the question exactly; tapping one asks it. */
     val suggestions: List<String> = emptyList(),
+    /** A model reply to a fee or hotline question that states none of its records' amounts or numbers: no answer. */
+    val unanswered: Boolean = false,
 ) {
     enum class Kind { RECORD, MODEL, SYSTEM, REFUSAL }
 }
@@ -148,12 +151,12 @@ class Orchestrator(
         if (engine == null || records.first().verbatim) return recordReply
         val sources = Safety.sources(records, text, NAMES, checkNames = records.any { it.category == "officials" })
         val gate = Safety.TokenGate(sources, onText)
-        return checked(recordReply, records, sources, { gate.halted }) { live ->
+        return checked(text, recordReply, records, sources, { gate.halted }) { live ->
             engine.generate(SYSTEM_PROMPT, "CONTEXT:\n${recordsBlock(records)}\n\nQUESTION: $text") { if (live.on) gate.accept(it) }
         }
     }
 
-    private fun isNoAnswer(r: Reply) = r.kind == Reply.Kind.SYSTEM && (r.text == FALLBACK || NO_RECORD.containsMatchIn(r.text))
+    private fun isNoAnswer(r: Reply) = r.kind == Reply.Kind.SYSTEM && (r.unanswered || r.text == FALLBACK || NO_RECORD.containsMatchIn(r.text))
 
     /** The question's own records: a fragment ("ng pilipinas", "how about the fee?") is searched with the question before it. */
     private fun searchQuestion(text: String, question: String = text): List<SearchIndex.Hit> {
@@ -191,7 +194,7 @@ class Orchestrator(
 
         val sources = grounding(records, question)
         val gate = Safety.TokenGate(sources, onText)
-        return checked(recordReply, records, sources, { gate.halted }) { live ->
+        return checked(text, recordReply, records, sources, { gate.halted }) { live ->
             engine.generate(SYSTEM_PROMPT, userMessage(question, records)) { if (live.on) gate.accept(it) }
         }
     }
@@ -262,7 +265,7 @@ class Orchestrator(
         val top = found.first()
         val recordReply = Reply(withStaleness(top.content), Reply.Kind.RECORD, found)
         if (top.verbatim) return recordReply
-        return verdict(generated, recordReply, found, grounding(found, question), gate?.halted == true)
+        return verdict(text, generated, recordReply, found, grounding(found, question), gate?.halted == true)
     }
 
     private sealed interface ModelRun {
@@ -280,15 +283,15 @@ class Orchestrator(
     }
 
     private suspend fun checked(
-        recordReply: Reply, records: List<KbRecord>, sources: Safety.Sources, halted: () -> Boolean,
+        text: String, recordReply: Reply, records: List<KbRecord>, sources: Safety.Sources, halted: () -> Boolean,
         block: suspend (Live) -> String,
     ): Reply {
         val live = Live()
-        return verdict(runModel(live) { block(live) }, recordReply, records, sources, halted())
+        return verdict(text, runModel(live) { block(live) }, recordReply, records, sources, halted())
     }
 
-    /** The model's answer if every amount, date and name in it is in the records; otherwise the record as written. */
-    private fun verdict(run: ModelRun, recordReply: Reply, records: List<KbRecord>, sources: Safety.Sources, halted: Boolean): Reply {
+    /** The model's answer to [text] if every amount, date and name in it is in the records; otherwise the record as written. */
+    private fun verdict(text: String, run: ModelRun, recordReply: Reply, records: List<KbRecord>, sources: Safety.Sources, halted: Boolean): Reply {
         val generated = when (run) {
             ModelRun.TimedOut -> return recordReply.copy(note = "The AI model took too long, so the record is shown as written.")
             ModelRun.Failed -> return recordReply.copy(note = "The AI model failed, so the record is shown as written.")
@@ -298,14 +301,35 @@ class Orchestrator(
         if (halted || issues.isNotEmpty() || generated.length < 2) {
             return recordReply.copy(note = "The AI answer was withheld: ${issues.firstOrNull() ?: "it stated something the records do not"}. The record is shown as written.")
         }
+        // Models sometimes add "Source: No record found." to a refusal; there is no source to show.
+        val plain = generated.lines().filterNot { it.trim().startsWith("Source:", ignoreCase = true) }.joinToString("\n").trim()
         // "Wala akong record..." cites nothing: shown as plain text, without sources or a "checked" mark.
         if (NO_RECORD.containsMatchIn(generated) && generated.length < 200 && CURRENCY_MARK !in generated) {
-            // Models sometimes add "Source: No record found." to it; there is no source to show.
-            val plain = generated.lines().filterNot { it.trim().startsWith("Source:", ignoreCase = true) }.joinToString("\n").trim()
             return Reply(plain.ifEmpty { generated }, Reply.Kind.SYSTEM, photoReading = recordReply.photoReading)
+        }
+        // A fee or hotline question answered without any amount or number its records hold is a refusal worded some
+        // other way ("Wala ko kahibalo.", "Wala akong nakasaad na hotline..."): handled like "no record".
+        if (missesAskedValue(SearchIndex.intents(text), records, generated)) {
+            return Reply(plain.ifEmpty { generated }, Reply.Kind.SYSTEM, photoReading = recordReply.photoReading, unanswered = true)
         }
         return Reply(withStaleness(generated), Reply.Kind.MODEL, bySupport(records, generated), photoReading = recordReply.photoReading)
     }
+
+    /**
+     * True when [asked] wants a fee or a hotline, the records hold such values, and [reply] states none of them.
+     * Compared by digits like KeyFact.statedIn, with ISO dates and years left out so "checked 2026-10-07" counts for nothing.
+     */
+    private fun missesAskedValue(asked: Set<String>, records: List<KbRecord>, reply: String): Boolean {
+        val patterns = listOfNotNull(Values.MONEY.takeIf { "fees" in asked }, Values.PHONE.takeIf { "hotlines" in asked })
+        val values = records.flatMap { r ->
+            val text = withoutDates("${r.title}\n${r.content}")
+            patterns.flatMap { p -> p.findAll(text).map { it.value.filter(Char::isDigit) }.toList() }
+        }.filter { it.isNotEmpty() }.toSet()
+        val said = withoutDates(reply).filter(Char::isDigit)
+        return values.isNotEmpty() && values.none { it in said }
+    }
+
+    private fun withoutDates(text: String) = text.replace(Values.ISO_DATE, " ").replace(YEAR, " ")
 
     /**
      * Records ordered by how many of the text's numbers and words they contain, title matches counting double, so the
@@ -390,6 +414,7 @@ class Orchestrator(
         )
         const val RECORD_CHARS = 1200
         private const val CURRENCY_MARK = "₱"
+        private val YEAR = Regex("""(?<![₱\d])\b(?:19|20)\d{2}\b""") // a bare year; "₱2000" is an amount
         // Names the model may say without a record containing them: itself, BetterGov, and the country, which a Filipino
         // answer names even when the English record doesn't ("Pilipinas" got a correct answer withheld).
         // Also the Filipino words for offices and titles: a Filipino answer says "Opisina ng Pangulo" for a record that
