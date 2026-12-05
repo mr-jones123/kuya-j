@@ -307,7 +307,7 @@ class Orchestrator(
         if (NO_RECORD.containsMatchIn(generated) && generated.length < 200 && CURRENCY_MARK !in generated) {
             return Reply(plain.ifEmpty { generated }, Reply.Kind.SYSTEM, photoReading = recordReply.photoReading)
         }
-        // A fee or hotline question answered without any amount or number its records hold is a refusal worded some
+        // A fee or hotline question answered with no number at all, while its records hold one, is a refusal worded some
         // other way ("Wala ko kahibalo.", "Wala akong nakasaad na hotline..."): handled like "no record".
         if (missesAskedValue(SearchIndex.intents(text), records, generated)) {
             return Reply(plain.ifEmpty { generated }, Reply.Kind.SYSTEM, photoReading = recordReply.photoReading, unanswered = true)
@@ -316,8 +316,10 @@ class Orchestrator(
     }
 
     /**
-     * True when [asked] wants a fee or a hotline, the records hold such values, and [reply] states none of them.
-     * Compared by digits like KeyFact.statedIn, with ISO dates and years left out so "checked 2026-10-07" counts for nothing.
+     * True when [asked] wants a fee or a hotline, the records hold such values, and [reply] states no number at all.
+     * Any number counts, not only the asked kind: Cebuano "pila ka adlaw?" ("how many days?") reads as a fee question,
+     * and its answer gives days. A wrong amount or number is the grounding check's job. ISO dates and years are left out,
+     * so "checked 2026-10-07" counts for nothing.
      */
     private fun missesAskedValue(asked: Set<String>, records: List<KbRecord>, reply: String): Boolean {
         val patterns = listOfNotNull(Values.MONEY.takeIf { "fees" in asked }, Values.PHONE.takeIf { "hotlines" in asked })
@@ -325,8 +327,7 @@ class Orchestrator(
             val text = withoutDates("${r.title}\n${r.content}")
             patterns.flatMap { p -> p.findAll(text).map { it.value.filter(Char::isDigit) }.toList() }
         }.filter { it.isNotEmpty() }.toSet()
-        val said = withoutDates(reply).filter(Char::isDigit)
-        return values.isNotEmpty() && values.none { it in said }
+        return values.isNotEmpty() && withoutDates(reply).none(Char::isDigit)
     }
 
     private fun withoutDates(text: String) = text.replace(Values.ISO_DATE, " ").replace(YEAR, " ")

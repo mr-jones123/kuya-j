@@ -141,9 +141,10 @@ It runs twice:
 
 An answer that is itself "no record" (`NO_RECORD`, a phrase list in the languages the model answers in) is shown as
 plain text with no sources and no "checked" mark, and sends the question on to the steps in section 3.
-So is a reply to a fee or hotline question (`SearchIndex.intents`) that states none of the peso amounts or phone
-numbers its records hold, compared by digits with dates and years left out: "Wala ko kahibalo." is a refusal however
-it is worded (`Reply.unanswered`, `missesAskedValue()`).
+So is a reply to a fee or hotline question (`SearchIndex.intents`) that states no number at all while its records
+hold a peso amount or phone number (dates and years left out): "Wala ko kahibalo." is a refusal however it is worded
+(`Reply.unanswered`, `missesAskedValue()`). Any number counts, because Cebuano "pila ka adlaw?" ("how many days?")
+reads as a fee question and its answer gives days; a wrong amount is the grounding check's job.
 
 Records marked `"verbatim": true` in their metadata are always shown as written.
 
