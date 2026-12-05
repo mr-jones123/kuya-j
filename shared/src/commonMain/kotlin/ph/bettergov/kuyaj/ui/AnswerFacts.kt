@@ -1,6 +1,9 @@
 package ph.bettergov.kuyaj.ui
 
 import ph.bettergov.kuyaj.kb.KbRecord
+import ph.bettergov.kuyaj.kb.Values.ISO_DATE
+import ph.bettergov.kuyaj.kb.Values.MONEY
+import ph.bettergov.kuyaj.kb.Values.PHONE
 
 /** The one value an answer card shows large: a fee, a hotline number or a date. */
 data class KeyFact(val value: String, val kind: Kind) {
@@ -10,10 +13,6 @@ data class KeyFact(val value: String, val kind: Kind) {
     val dialable: String get() = value.filter { it.isDigit() || it == '+' }
 }
 
-private val MONEY = Regex("""(?:PHP|Php|₱)\s?\d[\d,]*(?:\.\d{2})?""")
-// Short codes (911, 1455, 8888, 1-6565) and landlines/mobiles like (02) 8523-8231 or 0939 150 2880.
-private val PHONE = Regex("""\(0\d{1,2}\)\s?\d{3,4}[- ]?\d{4}|\b09\d{2}[- ]?\d{3}[- ]?\d{4}\b|\b1-\d{4}\b|\b\d{3,4}\b""")
-private val ISO_DATE = Regex("""\b(20\d{2})-(\d{2})-(\d{2})\b""")
 private val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 /**
