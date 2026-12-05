@@ -48,6 +48,16 @@ class RefusalTest {
     }
 
     @Test
+    fun aHowManyQuestionIsNotAFeeQuestion() {
+        // Cebuano "pila" asks "how much" and "how many": "pila ka adlaw" wants days, not pesos. Seen in the Bisaya eval,
+        // where the correct "10 working days" answer was turned into the offer list.
+        val r = ask("Pila ka adlaw mahuman ang passport?", "passport processing time",
+            "Ang passport mahuman sulod sa 10 working days sa Metro Manila (NCR) o 12 working days sa gawas sa NCR.")
+        assertEquals(r.text, Reply.Kind.MODEL, r.kind)
+        assertTrue(r.sources.map { it.id }.toString(), r.sources.isNotEmpty())
+    }
+
+    @Test
     fun aFeeAnswerKeepsItsSources() {
         val r = ask("Pila ang bayad sa passport?", "passport fee", "Ang bayad sa passport kay ₱950 sa regular processing.")
         assertEquals(r.text, Reply.Kind.MODEL, r.kind)
