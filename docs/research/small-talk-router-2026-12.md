@@ -1,6 +1,6 @@
 # Small-talk router: v4 on llama.cpp and v3 on a Snapdragon 8 Gen 3 phone, December 2026
 
-**Summary.** A code check before the model (`Orchestrator.isSmallTalk`, commit `d5b8266`) sends messages that the
+**Summary (updated for `46cc60f`: v4 57/65 with chat 14/17, Cebuano 46/48, 29 of 30 Bisaya chat lines skip the search).** A code check before the model (`Orchestrator.isSmallTalk`, commit `d5b8266`) sends messages that the
 records have nothing on and that ask for no fact to the chat prompt without the `search_kb` tool. With the v4 model
 it fixes the turns it was built for ("turuan moko", "ng bisaya") and changes no real question: the 65-turn set goes
 55 → 56, the 48-turn Cebuano set 45 → 46, free chat 12 → 13 of 17. On a phone, routed messages answered in 1.1–1.4 s
@@ -57,6 +57,31 @@ All four real questions answered with the record's value (₱160, 136, Marcos, r
 | "pagod na ako sa pila sa gobyerno" | *pila* and *gobyerno* match records |
 | "ano ang ibig sabihin ng CENOMAR?" | The records have CENOMAR (fees, not a definition) |
 | "what is 15% of 2000?" | Took the search path; the model then refused |
+
+## Bisaya small talk (commit `46cc60f`)
+
+The first version (`d5b8266`) still searched 6 of 30 everyday Bisaya, Hiligaynon and Waray chat lines, for two reasons:
+a match one letter off counted ("imong" ~ "Church **Among** The Palms", "naa" ~ "NEA"), and "pila" counted as a fee
+question ("Pila na imong edad?", "Kapoy kaayo ang pila sa munisipyo"). Changes:
+
+- Only an exact or prefix word match counts (`Hit.words >= 1`), the rule the search already applies to one-word questions.
+- Fee words alone don't make a fact question; hotline, office-holder and history words still do ("Kinsa ang presidente?"
+  only matches "president" one letter off).
+- A message after another one is always searched together with it, whether or not the first was answered from the
+  records (the replay showed "what if it already expired?" going to chat after a first answer without sources).
+
+| Check | `d5b8266` | `46cc60f` |
+|---|---|---|
+| 30 Bisaya/Hiligaynon/Waray chat lines, real Kotlin router | 24 skip the search | 29 (the last: "pag-ingon" matches Pag-IBIG) |
+| Real questions in both eval sets sent to chat (replay, real router) | — | 0 of 93 (87 search, 6 fixed replies) |
+| v4, 65-turn set | 56/65, chat 13/17 | **57/65, chat 14/17** |
+| v4, 48-turn Cebuano set | 46/48 | 46/48 |
+| Phone (SM8650, v3): 8 Bisaya chat lines | — | no `search_kb`, 1 model call, 0.96–3.05 s |
+| Phone: 4 real questions | — | searched, answered with the record's value, 2.9–5.4 s |
+
+Phone log: `build/qdc/router-phone/bisaya_phone.log`. v3's chat replies under `CHAT_SYSTEM_PROMPT` are uneven: "Naa ka
+ba diha?" got a Tagalog "no record", "Kapoy kaayo ang pila sa munisipyo" a reply about political opinions, and one
+reply named "BetterGov.pw". That is the chat prompt and model, not the routing.
 
 ## Not checked
 
