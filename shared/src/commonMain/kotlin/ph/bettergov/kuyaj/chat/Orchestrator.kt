@@ -115,6 +115,12 @@ class Orchestrator(
         // The photo's text counts like the question: the person supplied it.
         val question = listOfNotNull(text.takeIf { it.isNotEmpty() }, photoReading).joinToString("\n")
 
+        // Nothing in the records and no fact asked for ("turuan moko", "tell me a joke"): the chat prompt, without the
+        // search tool. A model trained to search answered these from whatever record its keywords hit (v4 gave DTI
+        // registration steps for "turuan moko"). A chat reply that states money or a source is dropped, and the turn
+        // goes on below.
+        if (engine != null && photo == null && pinned == null && isSmallTalk(text)) chat(engine, text, onText)?.let { return it }
+
         val grounded = grounded(engine, text, question, plain, photo, photoReading, pinned, onText)
         // Nothing usable from the records and no fact asked for ("tell me a joke", "turuan mo ako ng Bisaya"): just talk.
         val weak = isNoAnswer(grounded) || (grounded.note != null && (searchQuestion(text).firstOrNull()?.words ?: 0) < 2)
@@ -154,6 +160,18 @@ class Orchestrator(
         return checked(text, recordReply, records, sources, { gate.halted }) { live ->
             engine.generate(SYSTEM_PROMPT, "CONTEXT:\n${recordsBlock(records)}\n\nQUESTION: $text") { if (live.on) gate.accept(it) }
         }
+    }
+
+    /**
+     * True when the records have nothing on [text] and it asks for no fee, hotline, office holder or date. After an
+     * answer from the records, a short message may be about it ("what if it already expired?"), so it is searched with
+     * the question before it too.
+     */
+    private fun isSmallTalk(text: String): Boolean {
+        if (SearchIndex.intents(text).any { it in FACT_INTENTS } || People.isLifeQuestion(text)) return false
+        if (search(text).isNotEmpty()) return false
+        val last = history.lastOrNull() ?: return true
+        return lastRecordAnswer == null || search("${last.user} $text").isEmpty()
     }
 
     private fun isNoAnswer(r: Reply) = r.kind == Reply.Kind.SYSTEM && (r.unanswered || r.text == FALLBACK || NO_RECORD.containsMatchIn(r.text))

@@ -45,12 +45,16 @@ class RouterTest {
 
     @Test
     fun chatTurnsSkipTheSearchTool() {
-        for (t in listOf("turuan moko", "tell me a joke", "ano kaya mong gawin?", "kumusta ka kuya j")) {
+        for (t in listOf("turuan moko", "tell me a joke", "ano kaya mong gawin?")) {
             val (model, reply) = run(t)
             assertEquals("$t searched", 0, model.searches)
             assertEquals(t, 1, model.chats)
             assertEquals(t, Reply.Kind.SYSTEM, reply.kind)
         }
+        // "kumusta ka" has a fixed reply (Orchestrator.PERSONAL) and never reaches the model.
+        val (model, reply) = run("kumusta ka kuya j")
+        assertEquals(0, model.searches + model.chats)
+        assertEquals(Orchestrator.SMALL_TALK_REPLY, reply.text)
     }
 
     @Test
