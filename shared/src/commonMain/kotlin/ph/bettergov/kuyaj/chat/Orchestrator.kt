@@ -163,16 +163,25 @@ class Orchestrator(
     }
 
     /**
-     * True when the records have nothing on [text] and it asks for no fee, hotline, office holder or date. After an
-     * answer from the records, a short message may be about it ("what if it already expired?"), so it is searched with
-     * the question before it too.
+     * True when the records have nothing on [text] and it asks for no hotline, office holder or date. A message after
+     * another one may be about it ("what if it already expired?"), so it is searched with the one before it too.
      */
     private fun isSmallTalk(text: String): Boolean {
-        if (SearchIndex.intents(text).any { it in FACT_INTENTS } || People.isLifeQuestion(text)) return false
-        if (search(text).isNotEmpty()) return false
+        // Fee words alone don't count: "pila" asks "how many" ("pila na imong edad?") and is a queue as often as a fee.
+        // A real fee question names what it is about ("pila ang NBI clearance?"), and the search below finds that.
+        if (SearchIndex.intents(text).any { it in FACT_INTENTS && it != "fees" } || People.isLifeQuestion(text)) return false
+        if (sharesAWord(text)) return false
+        // A follow-up is searched with the question before it, whether or not that one was answered from the records:
+        // "what if it already expired?" after a licence question is a licence question even if the first answer failed.
         val last = history.lastOrNull() ?: return true
-        return lastRecordAnswer == null || search("${last.user} $text").isEmpty()
+        return !sharesAWord("${last.user} $text")
     }
+
+    /**
+     * A record matches a word of [text] exactly or as a prefix. A match only one letter off doesn't count here: Bisaya
+     * "imong" (your) is one letter from "among" in a marker's title, and "naa" (there is) from "nea".
+     */
+    private fun sharesAWord(text: String) = search(text).any { it.words >= 1 }
 
     private fun isNoAnswer(r: Reply) = r.kind == Reply.Kind.SYSTEM && (r.unanswered || r.text == FALLBACK || NO_RECORD.containsMatchIn(r.text))
 
