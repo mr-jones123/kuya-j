@@ -58,6 +58,14 @@ class RouterTest {
     }
 
     @Test
+    fun bisayaSmallTalkSkipsTheSearchTool() {
+        // "imong" is one letter from "among" (a marker title), "naa" from "nea"; "pila" asks "how many" as often as "how much".
+        for (t in listOf("Unsa imong mahimo?", "Unsa imong ganahan?", "Naa ka ba diha?", "Pila na imong edad?", "Kapoy kaayo ang pila sa munisipyo")) {
+            assertEquals("$t searched", 0, run(t).first.searches)
+        }
+    }
+
+    @Test
     fun aChatFollowUpSkipsItToo() {
         val (model, _) = run("turuan moko", "ng bisaya")
         assertEquals(0, model.searches)
