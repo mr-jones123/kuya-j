@@ -1,5 +1,29 @@
 # Where Kuya J stands
 
+## v4 (18 December 2026)
+
+[The v4 model](model-v4.md) is trained, converted and tested on a Snapdragon 8 Gen 3 QDC phone; it is not yet the
+app's download (that still serves v3 from `sapinsapin/kuya-j-gemma4-e2b`).
+
+| | v3 | v4 (llama.cpp Q4) | v4 (phone) |
+|---|---|---|---|
+| 65-turn set (`ConversationEval`) | 56/65 | 57/65 | **58/65** |
+| 48-turn Cebuano set (`kuya-j-evals/evals/cebuano_v4.jsonl`) | 36/48 | 46/48 | **47/48** |
+| Refused with the record found (Spark eval, 43 turns) | 16% | **0%** | |
+| Cebuano replies with Tagalog (same eval) | 6% | **0%** | |
+
+Also in the app since v3: refusals to fee and hotline questions are no longer shown with sources
+(`Reply.unanswered`, [answering.md](answering.md)); small talk skips the search tool (`Orchestrator.isSmallTalk`:
+Bisaya chat lines answer in 0.9–2.6 s, no `search_kb`); attaching a photo works again (`loadScaled` returned null
+for every photo).
+
+Open on the phone: "Sino si Jose Rizal?" and "CENOMAR" answered confidently and wrongly with a source card; one
+answer ran 55 s (no output-token limit); "Kinsa ang presidente karon?" was refused with the record found; about 9
+tok/s after 6 minutes of back-to-back answers at 52 °C skin; no native-speaker review yet. Details:
+[model-v4.md](model-v4.md), [research/v4-on-phone-2026-12.md](research/v4-on-phone-2026-12.md).
+
+## v3 (28 November 2026)
+
 *As of 28 November 2026.* What was measured, what was fixed in the last round of work, what Kuya J is good at and
 where it still fails. Everything here was measured on a Snapdragon 8 Elite phone (Qualcomm Device Cloud) with the
 real app, unless it says otherwise.
@@ -92,3 +116,4 @@ been the app's download since 28 November 2026.
 - **The two changed records** (President, Vice President) are in the app's built-in copy only; phones that sync
   need a new signed bundle published.
 - **A native-speaker review** of the regional-language answers.
+- **v4 as the app's download** ([model-v4.md](model-v4.md)): it needs copying from `go-geta/kuyaj-v4` to `sapinsapin/kuya-j-gemma4-e2b` and a new entry in `ModelCatalog`.

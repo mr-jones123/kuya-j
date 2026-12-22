@@ -68,7 +68,10 @@ that passes `tool_response` parts through. Tool mode uses it via `ConversationCo
 
 ## Testing a fine-tuned model
 
-Debug builds load a model pushed to `models/custom.litertlm` without a checksum, as a searching model:
+Debug builds load `models/custom.litertlm` without a checksum, as a searching model. For a 3 GB model on a
+remote phone, push nothing: have the phone download it with `curl` from a signed Hugging Face URL (QDC phones have
+`curl`), then restart the app — Settings shows "Custom model (debug)" ([v4](model-v4.md#from-adapter-to-phone) was
+tested this way):
 
 ```bash
 # Start the app once first, so Android creates its folder with the right owner.

@@ -113,11 +113,30 @@ Of 5,000 v2 attempts, 1,651 passed. The main reasons for dropping:
 |---|---|---|
 | v1 (pilot) | 119 | Context format only. The trained model answered well but never searched. |
 | v2 | 1,507 | 5,000 attempts, the filters above, a 99-example review by Claude (Pangasinan and Tausug removed, flagged examples dropped, "the page doesn't state X" answers relabelled as no-record). |
-| **v3** | **1,187** | No new teacher answers: v2 restructured. "No record" rows cut to 15% (from about a third) so the model doesn't learn to give up; half of the single-turn rows rewritten in tool format so the model learns to search; refusals that state a fact search first. |
+| v3 | 1,187 | No new teacher answers: v2 restructured. "No record" rows cut to 15% (from about a third) so the model doesn't learn to give up; half of the single-turn rows rewritten in tool format so the model learns to search; refusals that state a fact search first. |
+| **v4** | **5,330** (+ 832 v3 rows = 6,162) | New teacher (`google/gemma-4-31b-it`, not GLM), 462 records instead of 21, Cebuano first, every question checked against the app's real search, tool-format follow-ups, no-record rows with the answering record removed, invented-word and Tagalog-word filters. See [The v4 model](model-v4.md). |
 
 The v3 restructure (`distill/restructure_v3.py`) gets each tool call's keywords from the base model and keeps a row
 in tool format only if those keywords find the right record with the app's own search; 28 rows whose keywords
 missed stayed in context format.
+
+### v4 (`kuya-j-evals/data/train_v4_mixed.jsonl`)
+
+| | Rows |
+|---|---|
+| Cebuano | 3,225 |
+| Tagalog | 2,122 |
+| Taglish, Bikol, Kapampangan, Waray, Hiligaynon, Ilocano, English, Filipino (v3 rows kept) | 815 |
+| Grounded answers / follow-ups / no-record / safety refusals | 4,239 / 1,120 / 611 / 192 |
+| Tool format / context format | 5,641 / 521 |
+
+Written by `distill/generate_v4.py`: the teacher writes a question in Cebuano or Tagalog about one record and the
+English keywords that must find it in the app's search (`evals/retrieval.py`, a port of `SearchIndex.kt`), then the
+answer from the results. Code adds the record's own `Source:` line. A row is rejected when the keywords miss the
+record or carry the answer, a number is not in the results, the asked fact is missing, the Cebuano has Tagalog
+function words or words no real Cebuano text uses (`data/vocab_fw2.json`, built from FineWeb-2 Cebuano and
+Tagalog), or the answer is longer than 450 characters. No "don't search" rows were written, so the app's small-talk
+router handles greetings ([answering.md](answering.md#1-before-any-search)). The 5,330 v4 rows cost $1.88.
 
 ## Known limits
 
