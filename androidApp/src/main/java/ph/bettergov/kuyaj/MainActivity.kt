@@ -57,7 +57,9 @@ class MainActivity : ComponentActivity() {
     /** Decodes at most ~1024 px on the long side and re-encodes as JPEG, so a 12 MP photo does not fill memory. */
     private fun loadScaled(uri: Uri): Attachment? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        // decodeStream returns null when it only reads bounds; the size in [bounds] says whether it was an image.
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0) return null
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1024) sample *= 2
         val bitmap = contentResolver.openInputStream(uri)?.use {
