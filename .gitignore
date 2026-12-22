@@ -6,3 +6,4 @@ local.properties
 .kotlin/
 tools/records/.cache/
 __pycache__/
+.env
